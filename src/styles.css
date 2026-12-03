@@ -530,3 +530,7 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 4px; padding
 @keyframes jiggle { from { transform: rotate(-0.8deg); } to { transform: rotate(0.8deg); } }
 .sort-hint { text-align: center; margin: -4px 0 10px; color: var(--primary); font-weight: 600; }
 .folder-grid { user-select: none; }
+
+.project-files { border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, transparent); background: color-mix(in srgb, var(--primary-soft) 55%, transparent); border-radius: 16px; padding: 10px 12px; margin: 4px 0 16px; }
+.pbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.pbar span { display: block; height: 100%; background: var(--primary); transition: width .2s; }

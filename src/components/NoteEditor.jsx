@@ -3,7 +3,7 @@ import { Undo2, Redo2, Bold, Palette, Type, List, ListChecks, ImagePlus, PaintBu
 import { useT, useSettings, isDark } from '../settings';
 import * as V from '../vault';
 import { PAGE_COLORS, TEXT_COLORS, FONT_SIZES, HIGHLIGHTS, fmtFull, pageStyle } from '../constants';
-import { FileChips } from './Editors';
+import { ProjectFiles } from './Editors';
 import { toast } from './ui';
 import { Confirm } from './ui';
 const isImage = (a) => a.w != null || (a.type || '').startsWith('image/');
@@ -86,7 +86,7 @@ function Gallery({ it, update }) {
           text={t.removeImage + '؟'}
           onClose={() => setConfirm(false)}
           onYes={async () => {
-            await V.removeImage(view.id);
+            await V.removeAttachment(view);
             update({ attachments: it.attachments.filter((x) => x.id !== view.id) });
             setView(null);
           }}
@@ -367,19 +367,6 @@ export default function NoteEditor({ it, update }) {
     if (!hasSelection()) return;
     exec('hiliteColor', c || 'transparent', true);
   };
-  const onPdf = async (e) => {
-    const files = [...(e.target.files || [])];
-    e.target.value = '';
-    const added = [];
-    for (const f of files) {
-      try {
-        added.push(await V.addFile(f));
-      } catch (err) {
-        toast(err.message === 'TOO_BIG' ? t.fileTooBig : '⚠️ ' + err.message);
-      }
-    }
-    if (added.length) update({ attachments: [...(it.attachments || []), ...added] });
-  };
   const onFiles = async (e) => {
     const files = [...(e.target.files || [])];
     e.target.value = '';
@@ -420,6 +407,7 @@ export default function NoteEditor({ it, update }) {
             <span>🕒 {t.createdAt}: {fmtFull(it.createdAt, s.lang)}</span>
             <span>✎ {t.modifiedAt}: {fmtFull(it.updatedAt, s.lang)}</span>
           </div>
+          <ProjectFiles it={it} update={update} />
           <div
             ref={ref}
             className="rte"
@@ -434,7 +422,7 @@ export default function NoteEditor({ it, update }) {
             onBlur={() => { if (hist.current.timer) commit(); sync(true); }}
           />
           <Gallery it={it} update={update} />
-          <FileChips it={it} update={update} />
+
         </div>
       </div>
 
@@ -510,11 +498,9 @@ export default function NoteEditor({ it, update }) {
         {tb(ListChecks, t.checklist, toggleTodo)}
         <span className="sep" />
         {tb(ImagePlus, t.addImage, () => fileRef.current.click())}
-        {tb(FilePlus2, t.attachPdf, () => pdfRef.current.click())}
         {tb(PaintBucket, t.pageColor, () => setPop(pop === 'page' ? null : 'page'), pop === 'page')}
       </div>
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
-      <input ref={pdfRef} type="file" accept="*/*" multiple hidden onChange={onPdf} />
     </div>
   );
 }

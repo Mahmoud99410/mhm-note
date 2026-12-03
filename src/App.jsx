@@ -4,7 +4,7 @@ import { LangCtx, useSettings, getSettings } from './settings';
 import { strings } from './i18n';
 import * as V from './vault';
 import { Setup, Unlock, RecoveryKeyScreen } from './components/Auth';
-import { ToastHost } from './components/ui';
+import { ToastHost, ProgressHost } from './components/ui';
 import Home from './components/Home';
 import FolderView from './components/Folder';
 import ItemView from './components/ItemView';
@@ -87,6 +87,7 @@ export default function App() {
     <LangCtx.Provider value={t}>
       {body}
       <ToastHost />
+      <ProgressHost />
     </LangCtx.Provider>
   );
 }

@@ -14,4 +14,8 @@ contextBridge.exposeInMainWorld('mhm', {
   openTemp: (o) => ipcRenderer.invoke('open-temp', o),
   printPdf: (html) => ipcRenderer.invoke('print-pdf', html),
   flash: () => ipcRenderer.invoke('flash'),
+  tmpCreate: (name) => ipcRenderer.invoke('tmp-create', name),
+  tmpAppend: (f, b64) => ipcRenderer.invoke('tmp-append', f, b64),
+  tmpSave: (f, name) => ipcRenderer.invoke('tmp-save', f, name),
+  tmpOpen: (f) => ipcRenderer.invoke('tmp-open', f),
 });

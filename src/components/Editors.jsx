@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Copy, Eye, EyeOff, ExternalLink, Phone, Plus, X, FileText, Share2, Download, Trash2 } from 'lucide-react';
 import * as V from '../vault';
 import * as D from '../device';
@@ -6,7 +6,7 @@ import { fmtSize } from './Actions';
 import { showFile, viewable, KindIcon, kindColor } from './FileViewer';
 import { useT, useSettings } from '../settings';
 import { PLATFORMS, platformColor, COLORS, fmtFull } from '../constants';
-import { copyText, Confirm, toast } from './ui';
+import { copyText, Confirm, toast, setProgress } from './ui';
 import { alertLabel } from '../device';
 
 function Dates({ it }) {
@@ -158,57 +158,104 @@ export function ContactEditor({ it, update }) {
   );
 }
 
-// ---------- encrypted file attachments (PDF) ----------
-async function withBytes(a, fn, t) {
+// ---------- encrypted file attachments (any size up to 1 GB) ----------
+const partsOf = (a, label) => ({
+  count: V.partCount(a),
+  get: (i) => V.chunkBytes(a, i),
+  onProgress: a.chunks ? (v) => setProgress({ text: label, value: v }) : undefined,
+});
+async function guard(fn) {
   try {
-    const bytes = await V.blobBytes(a.id);
-    if (!bytes) throw new Error('missing');
-    await fn(bytes);
+    await fn();
   } catch (e) {
     if (!/cancel/i.test(String(e?.message))) toast('⚠️ ' + (e?.message || e));
+  } finally {
+    setProgress(null);
   }
 }
-export const fileOpen = (a, t) => withBytes(a, async (b) => (viewable(a.name, a.type) ? showFile(a.name, b) : D.openFile(b, a.name, a.type)), t);
-export const fileShare = (a, t) => withBytes(a, (b) => D.shareFile(b, a.name, a.type, a.name), t);
+export const fileOpen = (a, t) =>
+  guard(async () => {
+    if (viewable(a.name, a.type) && (a.size || 0) <= V.IN_MEMORY_LIMIT) return showFile(a.name, await V.attachmentBytes(a));
+    await D.openParts(partsOf(a, t.preparingFile), a.name, a.type);
+  });
+export const fileShare = (a, t) => guard(() => D.shareParts(partsOf(a, t.preparingFile), a.name, a.type, a.name));
 export const fileSave = (a, t) =>
-  withBytes(a, async (b) => {
-    const r = await D.saveFile(b, a.name, a.type);
+  guard(async () => {
+    const r = await D.saveParts(partsOf(a, t.preparingFile), a.name, a.type);
     if (r) toast(t.savedTo + ' ' + (r.where || ''));
-  }, t);
+  });
 
-export function FileChips({ it, update }) {
+// encrypt picked files, showing progress for big ones
+export async function addFiles(files, t) {
+  const out = [];
+  for (const f of files) {
+    try {
+      const big = f.size > V.CHUNK;
+      if (big) setProgress({ text: `${t.encryptingFile} ${f.name}`, value: 0 });
+      out.push(await V.addFile(f, big ? (v) => setProgress({ text: `${t.encryptingFile} ${f.name}`, value: v }) : undefined));
+    } catch (err) {
+      toast(err.message === 'TOO_BIG' ? t.fileTooBig : '⚠️ ' + err.message);
+    } finally {
+      setProgress(null);
+    }
+  }
+  return out;
+}
+
+// separate "project files" box inside a note
+export function ProjectFiles({ it, update }) {
   const t = useT();
   const [del, setDel] = useState(null);
-  const files = (it.attachments || []).filter((a) => a.type && !a.type.startsWith('image/'));
-  if (!files.length) return null;
+  const ref = useRef(null);
+  const files = (it.attachments || []).filter((a) => a.w == null && !(a.type || '').startsWith('image/'));
   return (
-    <>
-      <div className="hint" style={{ marginTop: 22, fontWeight: 700 }}>🔒 {t.attachments}</div>
-      <div className="list" style={{ marginTop: 8 }}>
-        {files.map((a) => (
-          <div key={a.id} className="item" style={{ padding: '10px 12px' }}>
-            <button className="badge" style={{ '--bc': kindColor(a.name, a.type), width: 40, height: 40 }} onClick={() => fileOpen(a, t)}><KindIcon name={a.name} type={a.type} /></button>
-            <button className="grow" style={{ textAlign: 'start' }} onClick={() => fileOpen(a, t)}>
-              <div className="t ellipsis auto-dir" style={{ fontSize: 14 }}>{a.name}</div>
-              <div className="s">{fmtSize(a.size)}</div>
-            </button>
-            <button className="icon-btn sm" title={t.share} onClick={() => fileShare(a, t)}><Share2 size={17} /></button>
-            <button className="icon-btn sm" title={t.saveFileTo} onClick={() => fileSave(a, t)}><Download size={17} /></button>
-            <button className="icon-btn sm" title={t.delete} onClick={() => setDel(a)}><Trash2 size={17} /></button>
-          </div>
-        ))}
+    <div className="project-files">
+      <div className="row">
+        <b className="grow">📎 {t.projectFiles}{files.length ? ` (${files.length})` : ''}</b>
+        <button className="chip-btn" onClick={() => ref.current.click()}><Plus size={16} />{t.attachProjectFile}</button>
       </div>
+      {files.length === 0 ? (
+        <p className="hint" style={{ margin: '6px 2px 0' }}>{t.projectFilesHint}</p>
+      ) : (
+        <div className="list" style={{ marginTop: 10, gap: 8 }}>
+          {files.map((a) => (
+            <div key={a.id} className="item" style={{ padding: '8px 10px' }}>
+              <button className="badge" style={{ '--bc': kindColor(a.name, a.type), width: 38, height: 38 }} onClick={() => fileOpen(a, t)}><KindIcon name={a.name} type={a.type} /></button>
+              <button className="grow" style={{ textAlign: 'start', minWidth: 0 }} onClick={() => fileOpen(a, t)}>
+                <div className="t ellipsis ltr" style={{ fontSize: 14, textAlign: 'start' }}>{a.name}</div>
+                <div className="s ltr" style={{ textAlign: 'start' }}>{fmtSize(a.size)}</div>
+              </button>
+              <button className="icon-btn sm" title={t.share} onClick={() => fileShare(a, t)}><Share2 size={17} /></button>
+              <button className="icon-btn sm" title={t.saveFileTo} onClick={() => fileSave(a, t)}><Download size={17} /></button>
+              <button className="icon-btn sm" title={t.delete} onClick={() => setDel(a)}><Trash2 size={17} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+      <input
+        ref={ref}
+        type="file"
+        accept="*/*"
+        multiple
+        hidden
+        onChange={async (e) => {
+          const picked = [...(e.target.files || [])];
+          e.target.value = '';
+          const added = await addFiles(picked, t);
+          if (added.length) update({ attachments: [...(V.getState().items.find((x) => x.id === it.id)?.attachments || []), ...added] });
+        }}
+      />
       {del && (
         <Confirm
           text={t.delete + ': ' + del.name + '؟'}
           onClose={() => setDel(null)}
           onYes={async () => {
-            await V.removeImage(del.id);
+            await V.removeAttachment(del);
             update({ attachments: it.attachments.filter((x) => x.id !== del.id) });
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 

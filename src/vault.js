@@ -201,9 +201,10 @@ async function addTombs(ids) {
   await db.setMeta('tombs', t);
 }
 async function destroyItem(it) {
-  for (const a of it.attachments || []) await db.deleteBlob(a.id);
+  const ids = (it.attachments || []).flatMap(chunkIds);
+  for (const id of ids) await db.deleteBlob(id);
   await db.deleteRecord(it.id);
-  await addTombs([it.id, ...(it.attachments || []).map((a) => 'b:' + a.id)]);
+  await addTombs([it.id, ...ids.map((x) => 'b:' + x)]);
 }
 export async function deleteForever(id) {
   const it = state.items.find((x) => x.id === id);
@@ -266,22 +267,63 @@ export async function addImage(file) {
   await db.putBlob({ id, iv, ct });
   return { id, name: file.name || 'image.jpg', w, h, size: bytes.length, type: 'image/jpeg' };
 }
-export const MAX_FILE = 30 * 1024 * 1024;
-export async function addFile(file) {
+// Files are encrypted in 4 MB pieces, so even a 1 GB project archive never has to sit in memory at once.
+export const MAX_FILE = 1024 * 1024 * 1024;
+export const CHUNK = 4 * 1024 * 1024;
+export const IN_MEMORY_LIMIT = 60 * 1024 * 1024; // above this, files are opened/saved piece by piece
+export const chunkIds = (a) => (a.chunks ? Array.from({ length: a.chunks }, (_, i) => `${a.id}~${i}`) : [a.id]);
+
+export async function addFile(file, onProgress) {
   if (file.size > MAX_FILE) throw new Error('TOO_BIG');
-  const bytes = new Uint8Array(await file.arrayBuffer());
   const id = uid();
-  const { iv, ct } = await C.encryptBytes(DEK, bytes);
-  await db.putBlob({ id, iv, ct });
   const name = file.name || 'file';
   const e = name.toLowerCase().split('.').pop();
   const byExt = { pdf: 'application/pdf', zip: 'application/zip', md: 'text/markdown', markdown: 'text/markdown', html: 'text/html', htm: 'text/html', txt: 'text/plain' }[e];
-  return { id, name, size: bytes.length, type: byExt || file.type || 'application/octet-stream' };
+  const type = byExt || file.type || 'application/octet-stream';
+  if (file.size <= CHUNK) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { iv, ct } = await C.encryptBytes(DEK, bytes);
+    await db.putBlob({ id, iv, ct });
+    return { id, name, size: bytes.length, type };
+  }
+  const chunks = Math.ceil(file.size / CHUNK);
+  for (let i = 0; i < chunks; i++) {
+    const part = new Uint8Array(await file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK)).arrayBuffer());
+    const { iv, ct } = await C.encryptBytes(DEK, part);
+    await db.putBlob({ id: `${id}~${i}`, iv, ct });
+    onProgress?.((i + 1) / chunks);
+  }
+  return { id, name, size: file.size, type, chunks };
 }
+
+// one decrypted piece (index i) of an attachment
+export async function chunkBytes(a, i) {
+  const b = await db.getBlob(a.chunks ? `${a.id}~${i}` : a.id);
+  if (!b) throw new Error('MISSING_PART');
+  return C.decryptBytes(DEK, b.iv, b.ct);
+}
+export const partCount = (a) => a.chunks || 1;
+
 export async function blobBytes(id) {
   const b = await db.getBlob(id);
   if (!b) return null;
   return C.decryptBytes(DEK, b.iv, b.ct);
+}
+// whole attachment in memory (only for files under IN_MEMORY_LIMIT)
+export async function attachmentBytes(a) {
+  if (!a.chunks) return blobBytes(a.id);
+  const out = new Uint8Array(a.size);
+  let off = 0;
+  for (let i = 0; i < a.chunks; i++) {
+    const p = await chunkBytes(a, i);
+    out.set(p, off);
+    off += p.length;
+  }
+  return out;
+}
+export async function removeAttachment(a) {
+  for (const id of chunkIds(a)) await db.deleteBlob(id);
+  await addTombs(chunkIds(a).map((x) => 'b:' + x));
 }
 
 export async function imageURL(id) {

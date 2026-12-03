@@ -241,3 +241,34 @@ ipcMain.handle('print-pdf', async (_e, html) => {
   }
 });
 ipcMain.handle('flash', () => { if (win && !win.isFocused()) win.flashFrame(true); });
+
+// ---------- big files in pieces ----------
+const tmpDir = () => {
+  const d = path.join(os.tmpdir(), 'mhm-note');
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+};
+const insideTmp = (p) => path.resolve(p).startsWith(path.resolve(tmpDir()) + path.sep);
+ipcMain.handle('tmp-create', (_e, name) => {
+  const f = path.join(tmpDir(), crypto.randomBytes(6).toString('hex') + '-' + String(name).replace(/[\\/:*?"<>|]+/g, ' '));
+  fs.writeFileSync(f, Buffer.alloc(0));
+  return f;
+});
+ipcMain.handle('tmp-append', (_e, f, base64) => {
+  if (!insideTmp(f)) throw new Error('bad path');
+  fs.appendFileSync(f, Buffer.from(base64, 'base64'));
+});
+ipcMain.handle('tmp-save', async (_e, f, name) => {
+  if (!insideTmp(f)) throw new Error('bad path');
+  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('documents'), name) });
+  if (r.canceled || !r.filePath) { fs.unlinkSync(f); return null; }
+  fs.copyFileSync(f, r.filePath);
+  fs.unlinkSync(f);
+  shell.showItemInFolder(r.filePath);
+  return { path: r.filePath, where: r.filePath };
+});
+ipcMain.handle('tmp-open', async (_e, f) => {
+  if (!insideTmp(f)) throw new Error('bad path');
+  await shell.openPath(f);
+  setTimeout(() => { try { fs.unlinkSync(f); } catch {} }, 30 * 60000);
+});

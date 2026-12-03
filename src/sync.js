@@ -66,7 +66,7 @@ export async function syncWith(adapter) {
   await V.applySync({ put, del, tombs, vault: newLocalVault });
 
   // images
-  const needed = new Set(V.getState().items.flatMap((i) => (i.attachments || []).map((a) => a.id)));
+  const needed = new Set(V.getState().items.flatMap((i) => (i.attachments || []).flatMap(V.chunkIds)));
   const remoteBlobs = await adapter.listBlobs();
   const localBlobs = new Set(await V.localBlobIds());
   for (const id of localBlobs) {
@@ -127,7 +127,7 @@ export function resetSyncStatus() {
 export async function buildBackup() {
   const snap = await V.syncSnapshot();
   const blobs = {};
-  for (const id of await V.localBlobIds()) blobs[id] = await V.blobToText(id);
+  for (const id of await V.localBlobIds()) if (!id.includes('~')) blobs[id] = await V.blobToText(id);
   return { v: 1, app: 'MHM NOTE', kind: 'backup', savedAt: Date.now(), vault: snap.vault, records: snap.records, tombs: snap.tombs, blobs };
 }
 export function parseBackup(text) {

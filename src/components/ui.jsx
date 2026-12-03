@@ -245,3 +245,23 @@ export function SetLockSheet({ onSet, onClose }) {
     </Sheet>
   );
 }
+
+// ---------- progress overlay for long file work ----------
+let prog = null;
+const pl = new Set();
+export function setProgress(p) {
+  prog = p; // { text, value (0..1) } or null
+  pl.forEach((l) => l());
+}
+export function ProgressHost() {
+  const p = useSyncExternalStore((l) => (pl.add(l), () => pl.delete(l)), () => prog);
+  if (!p) return null;
+  return (
+    <div className="scrim" style={{ alignItems: 'center', zIndex: 300 }}>
+      <div className="card" style={{ padding: '18px 22px', width: 'min(340px, 88vw)' }}>
+        <div className="row" style={{ marginBottom: 12 }}><span className="spinner" /><b className="grow">{p.text}</b><span className="muted">{Math.round((p.value || 0) * 100)}%</span></div>
+        <div className="pbar"><span style={{ width: `${Math.round((p.value || 0) * 100)}%` }} /></div>
+      </div>
+    </div>
+  );
+}

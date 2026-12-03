@@ -87,6 +87,78 @@ export async function openFile(bytes, name, type) {
   window.open(url, '_blank');
 }
 
+// ---------- big files, written piece by piece ----------
+// parts: { count, get(i) => Promise<Uint8Array>, onProgress? }
+async function androidWriteParts(parts, path, directory) {
+  const { Filesystem } = await import('@capacitor/filesystem');
+  let uri;
+  for (let i = 0; i < parts.count; i++) {
+    const data = b64FromBytes(await parts.get(i));
+    if (i === 0) uri = (await Filesystem.writeFile({ path, data, directory, recursive: true })).uri;
+    else await Filesystem.appendFile({ path, data, directory });
+    parts.onProgress?.((i + 1) / parts.count);
+  }
+  return uri;
+}
+async function electronTemp(parts, name) {
+  const p = await E().tmpCreate(name);
+  for (let i = 0; i < parts.count; i++) {
+    await E().tmpAppend(p, b64FromBytes(await parts.get(i)));
+    parts.onProgress?.((i + 1) / parts.count);
+  }
+  return p;
+}
+async function webBlob(parts, type) {
+  const arr = [];
+  for (let i = 0; i < parts.count; i++) {
+    arr.push(await parts.get(i));
+    parts.onProgress?.((i + 1) / parts.count);
+  }
+  return new Blob(arr, { type });
+}
+
+export async function saveParts(parts, name, type) {
+  if (platform === 'android') {
+    const { Directory } = await import('@capacitor/filesystem');
+    try {
+      await androidWriteParts(parts, 'MHM NOTE/' + name, Directory.Documents);
+      return { where: 'Documents/MHM NOTE' };
+    } catch {
+      await androidWriteParts(parts, name, Directory.External);
+      return { where: 'Android/data/com.mhm.note' };
+    }
+  }
+  if (platform === 'electron') return E().tmpSave(await electronTemp(parts, name), name);
+  const url = URL.createObjectURL(await webBlob(parts, type));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return { where: 'Downloads' };
+}
+export async function shareParts(parts, name, type, title) {
+  if (platform === 'android') {
+    const { Directory } = await import('@capacitor/filesystem');
+    const uri = await androidWriteParts(parts, 'share/' + name, Directory.Cache);
+    const { Share } = await import('@capacitor/share');
+    await Share.share({ title, files: [uri], dialogTitle: title });
+    return true;
+  }
+  return !!(await saveParts(parts, name, type));
+}
+export async function openParts(parts, name, type) {
+  if (platform === 'android') {
+    const { Directory } = await import('@capacitor/filesystem');
+    const uri = await androidWriteParts(parts, 'share/' + name, Directory.Cache);
+    const { FileOpener } = await import('@capacitor-community/file-opener');
+    await FileOpener.open({ filePath: uri, contentType: type });
+    return;
+  }
+  if (platform === 'electron') return E().tmpOpen(await electronTemp(parts, name));
+  window.open(URL.createObjectURL(await webBlob(parts, type)), '_blank');
+}
+
 // ---------- PDF ----------
 // html: a full printable document body (inline styles + data: images)
 export async function htmlToPdf(html) {

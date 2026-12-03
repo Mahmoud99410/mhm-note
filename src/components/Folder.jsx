@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { ArrowRight, Plus, Lock, Pin, Star, MoreVertical, Mail, KeyRound, Phone, Copy, Search, X, ArrowUpDown, Check, Bell, FileText, FolderPlus, Move } from 'lucide-react';
 import { fmtSize } from './Actions';
 import { KindIcon, kindColor } from './FileViewer';
-import { countdown } from './Editors';
+import { countdown, addFiles } from './Editors';
 import { alertLabel } from '../device';
 import { toast } from './ui';
 import { useT, useSettings, setSettings } from '../settings';
@@ -219,13 +219,8 @@ export default function FolderView({ id }) {
   const onPick = async (e) => {
     const files = [...(e.target.files || [])];
     e.target.value = '';
-    for (const file of files) {
-      try {
-        const a = await V.addFile(file);
-        V.saveItem({ ...newItemFor(f), title: file.name.replace(/\.[a-z0-9]+$/i, ''), attachments: [a] });
-      } catch (err) {
-        toast(err.message === 'TOO_BIG' ? t.fileTooBig : '⚠️ ' + err.message);
-      }
+    for (const a of await addFiles(files, t)) {
+      V.saveItem({ ...newItemFor(f), title: a.name.replace(/\.[a-z0-9]+$/i, ''), attachments: [a] });
     }
   };
   const add = () => {
