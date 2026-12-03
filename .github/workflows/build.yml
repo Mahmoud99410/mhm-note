@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: npm ci
         env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
       - run: npm run build
@@ -38,7 +38,7 @@ jobs:
       - name: Build signed APK
         working-directory: android
         env: { KEYSTORE_PASSWORD: '${{ secrets.KEYSTORE_PASSWORD }}' }
-        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        run: chmod +x gradlew && (./gradlew assembleRelease --no-daemon || (sleep 60 && ./gradlew assembleRelease --no-daemon) || (sleep 120 && ./gradlew assembleRelease --no-daemon))
       - run: mv android/app/build/outputs/apk/release/app-release.apk MHM-NOTE-${{ env.VERSION_NAME }}.apk
       - uses: actions/upload-artifact@v4
         with: { name: android-apk, path: '*.apk' }
