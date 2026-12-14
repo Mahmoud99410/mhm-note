@@ -393,7 +393,7 @@ export default function NoteEditor({ it, update }) {
 
   return (
     <div className="editor-wrap" style={{ position: 'relative', flex: 1, minHeight: 0 }}>
-      <div className={'page' + (it.lines ? ' lines' : '')} style={{ '--fs': fs + 'px', '--line-color': lineColor }} onClick={() => setPop(null)}>
+      <div className={'page' + (it.lines ? ' lines' : '') + (it.heavy ? ' heavy' : '')} style={{ '--fs': fs + 'px', '--line-color': lineColor }} onClick={() => setPop(null)}>
         <div className="page-inner">
           <input
             ref={titleRef}

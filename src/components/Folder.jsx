@@ -6,7 +6,7 @@ import { KindIcon, kindColor } from './FileViewer';
 import { countdown, addFiles } from './Editors';
 import { alertLabel } from '../device';
 import { toast } from './ui';
-import { useT, useSettings, setSettings } from '../settings';
+import { useT, useSettings, setSettings, getSettings } from '../settings';
 import { useNav } from '../App';
 import * as V from '../vault';
 import { platformColor, htmlToText, fmtFull, FOLDER_ICONS, pageStyle, sortList } from '../constants';
@@ -35,7 +35,8 @@ export function newItemFor(folder) {
     d.setHours(20);
     return { ...base, type: 'event', title: '', at: d.getTime(), duration: 120, alerts: [60], autoDelete: true, notes: '', fresh: true };
   }
-  return { ...base, type: 'note', title: '', html: '', pageColor: 'default', lines: false, fontSize: 17, attachments: [], fresh: true };
+  const d = getSettings().noteDefaults || {};
+  return { ...base, type: 'note', title: '', html: '', pageColor: d.pageColor || 'default', lines: !!d.lines, fontSize: d.fontSize || 17, heavy: !!d.heavy, attachments: [], fresh: true };
 }
 
 function Thumb({ id }) {

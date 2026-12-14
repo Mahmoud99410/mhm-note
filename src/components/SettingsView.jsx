@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Settings, KeyRound, ShieldCheck, Lock, ChevronLeft, Copy, Music, Play, Check, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import { TONES, getTone, applyTone, previewTone } from '../tone';
+import { PAGE_COLORS, FONT_SIZES, pageStyle } from '../constants';
+import { isDark } from '../settings';
+import * as Vault from '../vault';
 import { useT, useSettings, setSettings } from '../settings';
 import { useNav } from '../App';
 import * as V from '../vault';
@@ -9,7 +12,7 @@ import { BackBtn } from './Folder';
 import { Sheet, PasswordInput, copyText, toast } from './ui';
 import { SyncSection, BiometricRow, BackupSection } from './Cloud';
 
-export const APP_VERSION = '0.8.2';
+export const APP_VERSION = '0.8.3';
 
 function ChangePassword({ onClose }) {
   const t = useT();
@@ -133,6 +136,81 @@ function ToneSheet({ onClose }) {
   );
 }
 
+function NoteDefaults() {
+  const t = useT();
+  const s = useSettings();
+  const d = s.noteDefaults || {};
+  const set = (patch) => setSettings({ noteDefaults: { ...d, ...patch } });
+  const dark = isDark(s);
+  const ps = pageStyle(d.pageColor || 'default', dark);
+  const [confirmAll, setConfirmAll] = useState(false);
+  const applyAll = () => {
+    for (const it of Vault.getState().items) {
+      if (it.type !== 'note' || it.deletedAt) continue;
+      Vault.saveItem({ ...it, pageColor: d.pageColor || 'default', lines: !!d.lines, fontSize: d.fontSize || 17, heavy: !!d.heavy });
+    }
+    toast(t.done);
+  };
+  return (
+    <>
+      <div className="side-label" style={{ paddingInline: 4 }}>{t.noteDefaults}</div>
+      <div className="settings-group">
+        <div className="setting">
+          <span className="lbl">{t.pageLines}</span>
+          <button className={'switch' + (d.lines ? ' on' : '')} onClick={() => set({ lines: !d.lines })} />
+        </div>
+        <div className="setting" style={{ flexWrap: 'wrap' }}>
+          <span className="lbl">{t.textWeight}</span>
+          <div className="seg" style={{ width: 220 }}>
+            <button className={!d.heavy ? 'on' : ''} onClick={() => set({ heavy: false })}>{t.weightNormal}</button>
+            <button className={d.heavy ? 'on' : ''} onClick={() => set({ heavy: true })} style={{ fontWeight: 800 }}>{t.weightBold}</button>
+          </div>
+        </div>
+        <div className="setting" style={{ flexWrap: 'wrap' }}>
+          <span className="lbl">{t.fontSize}</span>
+          <div className="size-row">
+            {FONT_SIZES.map((px) => (
+              <button key={px} className={(d.fontSize || 17) === px || (!d.fontSize && px === 18 && false) ? 'on' : ''} onClick={() => set({ fontSize: px })} style={{ fontSize: Math.min(px, 20) }}>{px}</button>
+            ))}
+          </div>
+        </div>
+        <div className="setting" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+          <span className="lbl">{t.pageColor}</span>
+          <div className="swatches" style={{ marginTop: 8 }}>
+            {PAGE_COLORS.map((p) => (
+              <button
+                key={p.id}
+                className={'swatch' + ((d.pageColor || 'default') === p.id ? ' on' : '')}
+                style={{ background: p.id === 'default' ? 'var(--surface)' : pageStyle(p.id, dark).bg }}
+                onClick={() => set({ pageColor: p.id })}
+              />
+            ))}
+          </div>
+          <div
+            className={'preview-page page' + (d.lines ? ' lines' : '')}
+            style={{ background: ps?.bg || 'var(--surface)', color: ps?.text || 'var(--text)', fontSize: d.fontSize || 17, fontWeight: d.heavy ? 700 : 400 }}
+          >
+            {t.previewText}
+          </div>
+        </div>
+        <button className="setting" style={{ width: '100%', textAlign: 'start' }} onClick={() => setConfirmAll(true)}>
+          <span className="lbl" style={{ color: 'var(--primary)' }}>{t.applyToAllNotes}</span>
+        </button>
+        <div className="setting"><span className="hint">{t.noteDefaultsHint}</span></div>
+      </div>
+      {confirmAll && (
+        <Sheet onClose={() => setConfirmAll(false)}>
+          <p style={{ fontWeight: 600, margin: '6px 4px 20px' }}>{t.applyToAllConfirm}</p>
+          <div className="row">
+            <button className="btn ghost grow" onClick={() => setConfirmAll(false)}>{t.cancel}</button>
+            <button className="btn grow" onClick={() => { setConfirmAll(false); applyAll(); }}>{t.confirm}</button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 export default function SettingsView() {
   const t = useT();
   const s = useSettings();
@@ -189,6 +267,8 @@ export default function SettingsView() {
               </div>
             </div>
           </div>
+
+          <NoteDefaults />
 
           <div className="side-label" style={{ paddingInline: 4 }}>{t.notifications}</div>
           <div className="settings-group">
