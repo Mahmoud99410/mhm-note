@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Copy, Eye, EyeOff, ExternalLink, Phone, Plus, X, FileText, Share2, Download, Trash2 } from 'lucide-react';
 import * as V from '../vault';
 import * as D from '../device';
@@ -208,15 +208,19 @@ export function ProjectFiles({ it, update }) {
   const [del, setDel] = useState(null);
   const ref = useRef(null);
   const files = (it.attachments || []).filter((a) => a.w == null && !(a.type || '').startsWith('image/'));
+  // the ⋮ menu's "attach file" opens this picker
+  useEffect(() => {
+    const open = () => ref.current?.click();
+    window.addEventListener('mhm-attach-file', open);
+    return () => window.removeEventListener('mhm-attach-file', open);
+  }, []);
   return (
-    <div className="project-files">
+    <div className="project-files" style={files.length ? null : { display: 'none' }}>
       <div className="row">
         <b className="grow">📎 {t.projectFiles}{files.length ? ` (${files.length})` : ''}</b>
-        <button className="chip-btn" onClick={() => ref.current.click()}><Plus size={16} />{t.attachProjectFile}</button>
+        <button className="chip-btn" onClick={() => ref.current.click()}><Plus size={16} />{t.newFile}</button>
       </div>
-      {files.length === 0 ? (
-        <p className="hint" style={{ margin: '6px 2px 0' }}>{t.projectFilesHint}</p>
-      ) : (
+      {files.length === 0 ? null : (
         <div className="list" style={{ marginTop: 10, gap: 8 }}>
           {files.map((a) => (
             <div key={a.id} className="item" style={{ padding: '8px 10px' }}>

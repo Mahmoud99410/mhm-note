@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MoreVertical, Pin, PinOff, Star, StarOff, Lock, Unlock, FolderInput, Archive, ArchiveRestore, Trash2, Check, Save, Bell, BellRing, Info, FileDown, Share2, FileText } from 'lucide-react';
+import { MoreVertical, Pin, PinOff, Star, StarOff, Lock, Unlock, FolderInput, Archive, ArchiveRestore, Trash2, Check, Save, Bell, BellRing, Info, FileDown, Share2, FileText, Paperclip, Rows3 } from 'lucide-react';
 import { useT } from '../settings';
 import { useNav } from '../App';
 import * as V from '../vault';
@@ -107,6 +107,8 @@ export default function ItemView({ id }) {
           onClose={() => setMenu(false)}
           items={[
             { icon: Info, label: t.details, onClick: () => setDetails(true) },
+            it.type === 'note' && { icon: Paperclip, label: t.attachProjectFile, onClick: () => window.dispatchEvent(new Event('mhm-attach-file')) },
+            it.type === 'note' && { icon: Rows3, label: it.lines ? t.linesOff : t.linesOn, onClick: () => update({ lines: !it.lines }) },
             { icon: Bell, label: it.reminder?.at ? t.editReminder : t.setReminder, onClick: () => setRemind(true) },
             { icon: FileDown, label: t.exportPdf, onClick: () => ex.exportPdf([it], it.title || t.untitled, 'save') },
             { icon: Share2, label: t.sharePdf, onClick: () => ex.exportPdf([it], it.title || t.untitled, 'share') },

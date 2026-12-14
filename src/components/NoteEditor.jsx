@@ -407,7 +407,6 @@ export default function NoteEditor({ it, update }) {
             <span>🕒 {t.createdAt}: {fmtFull(it.createdAt, s.lang)}</span>
             <span>✎ {t.modifiedAt}: {fmtFull(it.updatedAt, s.lang)}</span>
           </div>
-          <ProjectFiles it={it} update={update} />
           <div
             ref={ref}
             className="rte"
@@ -422,6 +421,7 @@ export default function NoteEditor({ it, update }) {
             onBlur={() => { if (hist.current.timer) commit(); sync(true); }}
           />
           <Gallery it={it} update={update} />
+          <ProjectFiles it={it} update={update} />
 
         </div>
       </div>
@@ -499,6 +499,7 @@ export default function NoteEditor({ it, update }) {
         <span className="sep" />
         {tb(ImagePlus, t.addImage, () => fileRef.current.click())}
         {tb(PaintBucket, t.pageColor, () => setPop(pop === 'page' ? null : 'page'), pop === 'page')}
+        {tb(Rows3, it.lines ? t.linesOff : t.linesOn, () => update({ lines: !it.lines }), !!it.lines)}
       </div>
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={onFiles} />
     </div>
