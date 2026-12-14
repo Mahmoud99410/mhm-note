@@ -60,7 +60,7 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; margin: 0; }
-#root { height: calc(100% / var(--z, 1)); zoom: var(--z, 1); }
+#root { height: 100%; zoom: var(--z, 1); }
 body {
   font-family: var(--font);
   background: var(--bg);
@@ -534,3 +534,16 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 4px; padding
 .project-files { border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, transparent); background: color-mix(in srgb, var(--primary-soft) 55%, transparent); border-radius: 16px; padding: 10px 12px; margin: 4px 0 16px; }
 .pbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .pbar span { display: block; height: 100%; background: var(--primary); transition: width .2s; }
+
+.fab-group { position: absolute; inset-inline-end: 20px; bottom: calc(22px + var(--safe-bottom)); z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.fab-group .fab { position: static; }
+.fab.secondary { height: 48px; background: var(--surface); color: var(--primary); border: 1.5px solid var(--primary); box-shadow: var(--shadow); }
+/* compact home header + shortcuts so folders show without scrolling */
+.hero { padding: calc(8px + var(--safe-top)) 0 34px; }
+.hero h2 { font-size: 17px; margin: 4px 0 0; }
+.hero .logo { width: 34px; height: 34px; }
+.searchbox { height: 46px; margin-top: -24px; border-radius: 15px; }
+.quick-row { margin-top: 8px; gap: 6px; }
+.quick { flex-direction: row; justify-content: center; padding: 0 4px; height: 38px; gap: 5px; font-size: 11.5px; border-radius: 12px; white-space: nowrap; }
+.quick svg { width: 16px; height: 16px; flex-shrink: 0; }
+.section-title { margin: 12px 2px 8px; }

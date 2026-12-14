@@ -268,7 +268,7 @@ export default function Home() {
           <button className="quick" onClick={() => nav.go({ name: 'favorites' })}><Star size={22} />{t.favorites}</button>
           <button className="quick" onClick={() => nav.go({ name: 'reminders' })}><Bell size={22} />{t.reminders}</button>
           <button className="quick" onClick={() => nav.go({ name: 'archive' })}><Archive size={22} />{t.archive}</button>
-          <button className="quick" onClick={() => nav.go({ name: 'trash' })}><Trash2 size={22} />{t.trash}</button>
+          <button className="quick" onClick={() => nav.go({ name: 'trash' })}><Trash2 size={22} />{t.trashShort}</button>
         </div>
 
         <div className="section-title">

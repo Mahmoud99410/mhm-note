@@ -150,5 +150,5 @@ export default function ItemView({ id }) {
 }
 
 function kindFits(kind, type) {
-  return (kind === 'notes' && type === 'note') || (kind === 'accounts' && type === 'account') || (kind === 'contacts' && type === 'contact') || (kind === 'files' && type === 'file') || (kind === 'events' && type === 'event');
+  return (kind === 'notes' && type === 'note') || (kind === 'accounts' && type === 'account') || (kind === 'contacts' && type === 'contact') || (kind === 'files' && (type === 'file' || type === 'note')) || (kind === 'events' && type === 'event');
 }

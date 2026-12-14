@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRef } from 'react';
-import { ArrowRight, Plus, Lock, Pin, Star, MoreVertical, Mail, KeyRound, Phone, Copy, Search, X, ArrowUpDown, Check, Bell, FileText, FolderPlus, Move } from 'lucide-react';
+import { ArrowRight, Plus, Lock, Pin, Star, MoreVertical, Mail, KeyRound, Phone, Copy, Search, X, ArrowUpDown, Check, Bell, FileText, FolderPlus, Move, StickyNote } from 'lucide-react';
 import { fmtSize } from './Actions';
 import { KindIcon, kindColor } from './FileViewer';
 import { countdown, addFiles } from './Editors';
@@ -289,7 +289,14 @@ export default function FolderView({ id }) {
         </div>
       )}
       {!locked && (
-        <button className="fab" onClick={add}><Plus size={24} /><span>{addLabel}</span></button>
+        <div className="fab-group">
+          {f.kind === 'files' && (
+            <button className="fab secondary" onClick={() => { const it = { ...newItemFor({ ...f, kind: 'notes' }) }; V.saveItem(it); nav.go({ name: 'item', id: it.id }); }}>
+              <StickyNote size={20} /><span>{t.newNote}</span>
+            </button>
+          )}
+          <button className="fab" onClick={add}><Plus size={24} /><span>{addLabel}</span></button>
+        </div>
       )}
       {!locked && f.kind === 'files' && (
         <input ref={pickRef} type="file" accept="*/*" multiple hidden onChange={onPick} />

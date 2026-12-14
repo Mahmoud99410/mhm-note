@@ -389,7 +389,7 @@ export default function NoteEditor({ it, update }) {
   );
   const h = hist.current;
   const fs = it.fontSize || 17;
-  const lineColor = ps?.darkBg ? 'rgba(255,255,255,.09)' : dark ? 'rgba(255,255,255,.07)' : 'rgba(23,132,90,.13)';
+  const lineColor = ps?.darkBg ? 'rgba(255,255,255,.2)' : dark ? 'rgba(255,255,255,.18)' : 'rgba(23,100,70,.32)';
 
   return (
     <div className="editor-wrap" style={{ position: 'relative', flex: 1, minHeight: 0 }}>

@@ -36,6 +36,7 @@ export function applyDocument() {
   el.dataset.theme = isDark() ? 'dark' : 'light';
   el.dataset.accent = settings.accent;
   el.style.setProperty('--z', String(settings.scale || 1));
+  fitRoot();
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = isDark() ? '#0f1714' : settings.accent === 'yellow' ? '#f6c437' : '#17845a';
 }
@@ -49,3 +50,18 @@ export const LangCtx = createContext(strings.ar);
 export function useT() {
   return useContext(LangCtx);
 }
+
+// Older Android WebViews don't scale a zoomed element's height, which left an empty band
+// at the bottom of the screen. Measure and correct so the app always fills the screen.
+function fitRoot() {
+  const root = document.getElementById('root');
+  if (!root) return;
+  const z = settings.scale || 1;
+  // some engines scale a zoomed element's % height, others don't — pick whichever fills the screen
+  root.style.height = '100%';
+  const want = document.documentElement.clientHeight;
+  const h = root.getBoundingClientRect().height;
+  if (h > want + 2) root.style.height = `calc(100% / ${z})`;
+}
+window.addEventListener('resize', fitRoot);
+window.addEventListener('load', fitRoot);
