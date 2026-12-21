@@ -9,7 +9,7 @@ import { toast } from './ui';
 import { useT, useSettings, setSettings, getSettings } from '../settings';
 import { useNav } from '../App';
 import * as V from '../vault';
-import { platformColor, htmlToText, fmtFull, FOLDER_ICONS, pageStyle, sortList } from '../constants';
+import { platformColor, htmlToText, fmtFull, fmtDate, FOLDER_ICONS, pageStyle, sortList } from '../constants';
 import { LockGate, copyText, Sheet } from './ui';
 import { useFolderMenu, FolderGrid, FolderSheet } from './Home';
 import { folderHelpers } from '../constants';
@@ -151,6 +151,26 @@ export function ItemRow({ it, showFolder }) {
   const text = locked ? '' : htmlToText(it.html).slice(0, 220);
   const thumbs = (it.attachments || []).filter((a) => a.w != null || (a.type || '').startsWith('image/'));
   const files = (it.attachments || []).length - thumbs.length;
+  if ((s.noteList || 'compact') === 'compact') {
+    return (
+      <div
+        className={'item note-row' + (ps ? ' tinted' : '')}
+        role="button"
+        tabIndex={0}
+        onClick={open}
+        style={{ cursor: 'pointer', ...(ps ? { background: ps.bg, color: ps.text || undefined, borderColor: 'transparent' } : null) }}
+      >
+        <span className="note-dot" style={ps ? { background: ps.text || 'var(--primary)' } : null} />
+        <div className="grow" style={{ minWidth: 0 }}>
+          <div className="t ellipsis"><bdi>{it.title || (text ? text.slice(0, 40) : t.untitled)}</bdi></div>
+          {folderTag}
+        </div>
+        {!locked && files + thumbs.length > 0 && <span className="meta">📎</span>}
+        {icons}
+        <span className="row-date">{fmtDate(it.updatedAt, s.lang)}</span>
+      </div>
+    );
+  }
   return (
     <div
       className={'item note-card' + (ps ? ' tinted' + (ps.darkBg ? ' on-dark' : '') : '')}
