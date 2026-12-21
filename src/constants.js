@@ -125,6 +125,7 @@ export function sortList(list, by = 'updated') {
     created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
     oldest: (a, b) => (a.createdAt || 0) - (b.createdAt || 0),
     name: (a, b) => (a.title || '').localeCompare(b.title || '', 'ar'),
+    nameDesc: (a, b) => (b.title || '').localeCompare(a.title || '', 'ar'),
   }[by] || ((a, b) => b.updatedAt - a.updatedAt);
   return [...list].sort((a, b) => pin(a, b) || cmp(a, b));
 }

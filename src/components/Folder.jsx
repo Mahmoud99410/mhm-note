@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRef } from 'react';
-import { ArrowRight, Plus, Lock, Pin, Star, MoreVertical, Mail, KeyRound, Phone, Copy, Search, X, ArrowUpDown, Check, Bell, FileText, FolderPlus, Move, StickyNote } from 'lucide-react';
+import { ArrowRight, Plus, Lock, Pin, Star, MoreVertical, Mail, KeyRound, Phone, Copy, Search, X, ArrowUpDown, Check, Bell, FileText, FolderPlus, Move, StickyNote, List as ListIco, LayoutGrid, StretchHorizontal, ChevronDown, Folder as FolderIco } from 'lucide-react';
 import { fmtSize } from './Actions';
 import { KindIcon, kindColor } from './FileViewer';
 import { countdown, addFiles } from './Editors';
@@ -49,7 +49,7 @@ function Thumb({ id }) {
   return url ? <img src={url} alt="" /> : <span style={{ width: 46, height: 46, borderRadius: 10, background: 'var(--surface-2)' }} />;
 }
 
-export function ItemRow({ it, showFolder }) {
+export function ItemRow({ it, showFolder, view }) {
   const t = useT();
   const s = useSettings();
   const nav = useNav();
@@ -151,7 +151,29 @@ export function ItemRow({ it, showFolder }) {
   const text = locked ? '' : htmlToText(it.html).slice(0, 220);
   const thumbs = (it.attachments || []).filter((a) => a.w != null || (a.type || '').startsWith('image/'));
   const files = (it.attachments || []).length - thumbs.length;
-  if ((s.noteList || 'compact') === 'compact') {
+  const mode = view || (s.noteList === 'detailed' ? 'cards' : 'list');
+  if (mode === 'grid') {
+    const snippet = locked ? '' : htmlToText(it.html).slice(0, 160);
+    return (
+      <div
+        className={'note-tile' + (ps ? ' tinted' : '')}
+        role="button"
+        tabIndex={0}
+        onClick={open}
+        style={ps ? { background: ps.bg, color: ps.text || undefined, borderColor: 'transparent' } : null}
+      >
+        <div className="row" style={{ gap: 4, alignItems: 'flex-start' }}>
+          <div className="t grow"><bdi>{it.title || t.untitled}</bdi></div>
+          {icons}
+        </div>
+        {locked ? <div className="snip">🔒 {t.locked}</div> : snippet && <div className="snip auto-dir">{snippet}</div>}
+        {!locked && thumbs.length > 0 && <div className="thumbs">{thumbs.slice(0, 2).map((a) => <Thumb key={a.id} id={a.id} />)}</div>}
+        <div className="tile-foot">{!locked && files > 0 && <span>📎 {files}</span>}<span className="grow" />{fmtDate(it.updatedAt, s.lang)}</div>
+        {folderTag}
+      </div>
+    );
+  }
+  if (mode === 'list') {
     return (
       <div
         className={'item note-row' + (ps ? ' tinted' : '')}
@@ -195,16 +217,16 @@ export function sortItems(list) {
   return sortList(list, 'updated');
 }
 
-export function SortSheet({ onClose }) {
+export function SortSheet({ onClose, current, onPick, withDate }) {
   const t = useT();
   const s = useSettings();
   return (
     <Sheet title={t.sortBy} onClose={onClose}>
       <div className="menu-list">
-        {['updated', 'created', 'oldest', 'name'].map((k) => (
-          <button key={k} className="menu-item" onClick={() => { setSettings({ sortBy: k }); onClose(); }}>
+        {[...(withDate ? ['date'] : []), 'updated', 'created', 'oldest', 'name', 'nameDesc'].map((k) => (
+          <button key={k} className="menu-item" onClick={() => { onPick ? onPick(k) : setSettings({ sortBy: k }); onClose(); }}>
             <span className="grow">{t['sort_' + k]}</span>
-            {(s.sortBy || 'updated') === k && <Check size={18} style={{ color: 'var(--primary)' }} />}
+            {(current || s.sortBy || 'updated') === k && <Check size={18} style={{ color: 'var(--primary)' }} />}
           </button>
         ))}
       </div>
@@ -235,7 +257,11 @@ export default function FolderView({ id }) {
     const n = q.toLowerCase();
     list = list.filter((i) => [i.title, i.email, i.username, htmlToText(i.html), i.notes, ...(i.phones || []).map((p) => p.number)].join(' ').toLowerCase().includes(n));
   }
-  list = f.kind === 'events' ? [...list].sort((a, b) => (a.at || 0) - (b.at || 0)) : sortList(list, st.sortBy);
+  const sortKey = f.sort || (f.kind === 'events' ? 'date' : st.sortBy || 'updated');
+  const viewKey = f.view || (st.noteList === 'detailed' ? 'cards' : 'list');
+  list = sortKey === 'date' ? [...list].sort((a, b) => (a.at || 0) - (b.at || 0)) : sortList(list, sortKey);
+  const notesList = list.filter((i) => i.type === 'note');
+  const otherList = list.filter((i) => i.type !== 'note');
   const pickRef = useRef(null);
   const onPick = async (e) => {
     const files = [...(e.target.files || [])];
@@ -259,7 +285,6 @@ export default function FolderView({ id }) {
           <>
             <span className="folder-ico" style={{ '--fc': f.color, width: 34, height: 34, borderRadius: 11 }}><Icon size={18} /></span>
             <h1 style={{ marginInlineStart: 6 }}>{f.name}</h1>
-            {!locked && <button className="icon-btn" title={t.sortBy} onClick={() => setSorting(true)}><ArrowUpDown size={20} /></button>}
             {!locked && <button className="icon-btn" onClick={() => setQ('')}><Search size={20} /></button>}
             <button className="icon-btn" onClick={() => openMenu(f)}><MoreVertical size={20} /></button>
           </>
@@ -278,10 +303,24 @@ export default function FolderView({ id }) {
       ) : (
         <div className="scroll">
           <div className="container" style={{ paddingTop: 6 }}>
+            <div className="view-bar">
+              <button className="chip-btn sort-chip" onClick={() => setSorting(true)}>
+                <ArrowUpDown size={15} />{t['sort_' + sortKey]}<ChevronDown size={14} />
+              </button>
+              <span className="grow" />
+              {(notesList.length > 0 || f.kind === 'notes' || f.kind === 'files') && (
+                <div className="seg view-seg">
+                  {[['list', ListIco, t.view_list], ['cards', StretchHorizontal, t.view_cards], ['grid', LayoutGrid, t.view_grid]].map(([k, Ico, label]) => (
+                    <button key={k} className={viewKey === k ? 'on' : ''} title={label} onClick={() => V.saveFolder({ ...f, view: k })}><Ico size={17} /></button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {!q && (
-              <>
-                <div className="section-title" style={{ marginTop: 4 }}>
-                  <h3 className="muted" style={{ fontSize: 14 }}>{subs.length ? `${subs.length} ${t.subfolders}` : ''}</h3>
+              <section className="fsection">
+                <div className="fsection-head">
+                  <h3><FolderIco size={16} /> {t.folders} <span className="cnt">{subs.length}</span></h3>
                   <div className="row" style={{ gap: 6 }}>
                     {subs.length > 1 && (
                       <button className={'icon-btn sm' + (reorder ? ' active' : '')} title={t.reorder} onClick={() => setReorder(!reorder)}>{reorder ? <Check size={18} /> : <Move size={17} />}</button>
@@ -290,22 +329,39 @@ export default function FolderView({ id }) {
                   </div>
                 </div>
                 {reorder && <p className="hint sort-hint">✋ {t.reorderHint}</p>}
-                {subs.length > 0 && (
-                  <div style={{ marginBottom: 16 }}>
-                    <FolderGrid list={subs} count={subCount} onMenu={openMenu} grid={st.grid === 'lg' ? 'lg' : 'sm'} sorting={reorder} />
-                  </div>
+                {subs.length > 0 ? (
+                  <FolderGrid list={subs} count={subCount} onMenu={openMenu} grid={st.grid === 'lg' ? 'lg' : 'sm'} sorting={reorder} />
+                ) : (
+                  <p className="hint" style={{ margin: '0 4px' }}>{t.noSubfolders}</p>
                 )}
-              </>
+              </section>
             )}
-            {list.length === 0 && subs.length > 0 && !q ? null : list.length === 0 ? (
-              <div className="empty">
-                <div className="ico"><Icon size={34} /></div>
-                <div style={{ fontWeight: 700, color: 'var(--text)' }}>{q ? t.noResults : t.empty}</div>
-                {!q && <div>{t.emptyHint}</div>}
+
+            {!q && <hr className="fdivider" />}
+
+            <section className="fsection">
+              <div className="fsection-head">
+                <h3><StickyNote size={16} /> {f.kind === 'accounts' ? t.kind_accounts : f.kind === 'contacts' ? t.kind_contacts : f.kind === 'events' ? t.kind_events : t.notesSection} <span className="cnt">{list.length}</span></h3>
               </div>
-            ) : (
-              <div className="list">{list.map((it) => <ItemRow key={it.id} it={it} />)}</div>
-            )}
+              {list.length === 0 ? (
+                <div className="empty" style={{ padding: '30px 20px' }}>
+                  <div className="ico"><Icon size={30} /></div>
+                  <div style={{ fontWeight: 700, color: 'var(--text)' }}>{q ? t.noResults : t.empty}</div>
+                  {!q && <div>{t.emptyHint}</div>}
+                </div>
+              ) : (
+                <>
+                  {notesList.length > 0 && (
+                    <div className={viewKey === 'grid' ? 'note-grid' : 'list'}>
+                      {notesList.map((it) => <ItemRow key={it.id} it={it} view={viewKey} />)}
+                    </div>
+                  )}
+                  {otherList.length > 0 && (
+                    <div className="list" style={notesList.length ? { marginTop: 10 } : null}>{otherList.map((it) => <ItemRow key={it.id} it={it} />)}</div>
+                  )}
+                </>
+              )}
+            </section>
           </div>
         </div>
       )}
@@ -323,7 +379,7 @@ export default function FolderView({ id }) {
         <input ref={pickRef} type="file" accept="*/*" multiple hidden onChange={onPick} />
       )}
       {menuEl}
-      {sorting && <SortSheet onClose={() => setSorting(false)} />}
+      {sorting && <SortSheet current={sortKey} withDate={f.kind === 'events'} onPick={(k) => V.saveFolder({ ...f, sort: k })} onClose={() => setSorting(false)} />}
       {newSub && <FolderSheet parentId={id} onClose={() => setNewSub(false)} />}
     </>
   );
