@@ -14,6 +14,7 @@ import { LockGate, copyText, Sheet } from './ui';
 import { useFolderMenu, FolderGrid, FolderSheet } from './Home';
 import { folderHelpers } from '../constants';
 import { isDark } from '../settings';
+import ItemSheet, { useLongPress } from './ItemSheet';
 
 export function BackBtn() {
   const nav = useNav();
@@ -63,6 +64,8 @@ export function TitleItem({ it, view }) {
   const nav = useNav();
   const locked = !!it.lock && !V.isOpened(it.id);
   const open = () => nav.go({ name: 'item', id: it.id });
+  const [sheet, setSheet] = useState(false);
+  const press = useLongPress(() => setSheet(true));
   const grid = isGridView(view);
   const ps = it.type === 'note' ? pageStyle(it.pageColor, isDark(s)) : null;
   const title = it.title || (it.type === 'file' ? it.attachments?.[0]?.name : '') || t.untitled;
@@ -102,7 +105,9 @@ export function TitleItem({ it, view }) {
       </span>
     ) : null;
   return (
+    <>
     <div
+      {...press}
       className={'titem v-' + view + (ps ? ' tinted' : '') + (it.type === 'note' ? ' is-note' : '')}
       role="button"
       tabIndex={0}
@@ -114,6 +119,8 @@ export function TitleItem({ it, view }) {
       {marks}
       {actions}
     </div>
+    {sheet && <ItemSheet it={it} title={title} onOpen={open} onClose={() => setSheet(false)} />}
+    </>
   );
 }
 

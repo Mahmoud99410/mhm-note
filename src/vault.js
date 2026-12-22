@@ -186,8 +186,10 @@ export function saveFolder(f, now = false) {
   emit();
   return schedule(obj, 'folder', now);
 }
-export function saveItem(it, now = false) {
-  const obj = { ...it, updatedAt: Date.now() };
+// changes made from a list (colour, pin...) keep the note's place in "last edited" order
+export const saveItemQuiet = (it) => saveItem(it, false, it.editedAt || it.updatedAt);
+export function saveItem(it, now = false, editedAt = undefined) {
+  const obj = { ...it, updatedAt: Date.now(), editedAt };
   const i = state.items.findIndex((x) => x.id === it.id);
   state.items = i < 0 ? [obj, ...state.items] : state.items.map((x) => (x.id === it.id ? obj : x));
   emit();

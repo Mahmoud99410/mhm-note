@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Undo2, Redo2, Bold, Palette, Type, List, ListChecks, ImagePlus, PaintBucket, Rows3, X, Trash2, Highlighter, FilePlus2, Pipette } from 'lucide-react';
+import { Undo2, Redo2, Bold, Palette, Type, List, ListChecks, ImagePlus, PaintBucket, Rows3, X, Trash2, Highlighter } from 'lucide-react';
 import { useT, useSettings, isDark } from '../settings';
 import * as V from '../vault';
-import { PAGE_COLORS, TEXT_COLORS, FONT_SIZES, HIGHLIGHTS, fmtFull, pageStyle } from '../constants';
+import { TEXT_COLORS, FONT_SIZES, HIGHLIGHTS, pageStyle, ruleColor } from '../constants';
 import { ProjectFiles } from './Editors';
+import PageSwatches from './PageSwatches';
+import { useRuled } from './ruled';
 import { toast } from './ui';
 import { Confirm } from './ui';
 const isImage = (a) => a.w != null || (a.type || '').startsWith('image/');
@@ -103,8 +105,7 @@ export default function NoteEditor({ it, update }) {
   const ref = useRef(null);
   const titleRef = useRef(null);
   const fileRef = useRef(null);
-  const pdfRef = useRef(null);
-  const customRef = useRef(null);
+  const bodyRef = useRef(null);
   const saved = useRef(null);
   const hist = useRef({ stack: [], idx: -1, timer: null });
   const syncTimer = useRef(null);
@@ -117,6 +118,7 @@ export default function NoteEditor({ it, update }) {
     const h = hist.current;
     clearTimeout(h.timer);
     h.timer = null;
+    if (!ref.current) return;
     const html = ref.current.innerHTML;
     if (h.stack[h.idx]?.html === html) {
       if (h.stack[h.idx]) h.stack[h.idx].caret = getCaret(ref.current);
@@ -204,6 +206,8 @@ export default function NoteEditor({ it, update }) {
     return () => {
       document.removeEventListener('selectionchange', onSel);
       clearTimeout(syncTimer.current);
+      clearTimeout(hist.current.timer);
+      hist.current.timer = null;
       const cur = V.getState().items.find((x) => x.id === it.id);
       if (ref.current && cur && cur.html !== ref.current.innerHTML) update({ html: ref.current.innerHTML });
     };
@@ -389,12 +393,18 @@ export default function NoteEditor({ it, update }) {
   );
   const h = hist.current;
   const fs = it.fontSize || 17;
-  const lineColor = ps?.darkBg ? 'rgba(255,255,255,.2)' : dark ? 'rgba(255,255,255,.18)' : 'rgba(23,100,70,.32)';
+  const ruled = useRuled(fs, !!it.heavy, bodyRef);
+  // the whole sheet is writable: tapping the empty lines puts the cursor at the end of the text
+  const focusEnd = (e) => {
+    if (e.target !== e.currentTarget) return;
+    ref.current.focus();
+    setCaret(ref.current, Infinity);
+  };
 
   return (
     <div className="editor-wrap" style={{ position: 'relative', flex: 1, minHeight: 0 }}>
-      <div className={'page' + (it.lines ? ' lines' : '') + (it.heavy ? ' heavy' : '')} style={{ '--fs': fs + 'px', '--line-color': lineColor }} onClick={() => setPop(null)}>
-        <div className="page-inner">
+      <div className={'page' + (it.lines ? ' lines' : '') + (it.heavy ? ' heavy' : '')} style={{ '--fs': fs + 'px', '--line-color': ruleColor(ps, dark), ...ruled }} onClick={() => setPop(null)}>
+        <div className="page-head">
           <input
             ref={titleRef}
             className="title-input"
@@ -403,10 +413,8 @@ export default function NoteEditor({ it, update }) {
             onChange={(e) => update({ title: e.target.value })}
             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), ref.current.focus())}
           />
-          <div className="edit-meta">
-            <span>🕒 {t.createdAt}: {fmtFull(it.createdAt, s.lang)}</span>
-            <span>✎ {t.modifiedAt}: {fmtFull(it.updatedAt, s.lang)}</span>
-          </div>
+        </div>
+        <div ref={bodyRef} className="page-body" onClick={focusEnd}>
           <div
             ref={ref}
             className="rte"
@@ -422,7 +430,6 @@ export default function NoteEditor({ it, update }) {
           />
           <Gallery it={it} update={update} />
           <ProjectFiles it={it} update={update} />
-
         </div>
       </div>
 
@@ -460,25 +467,7 @@ export default function NoteEditor({ it, update }) {
       {pop === 'page' && (
         <div className="popover" onMouseDown={(e) => e.preventDefault()}>
           <h4>{t.pageColor}</h4>
-          <div className="swatches">
-            {PAGE_COLORS.map((p) => (
-              <button
-                key={p.id}
-                className={'swatch' + ((it.pageColor || 'default') === p.id ? ' on' : '')}
-                style={{ background: p.id === 'default' ? 'var(--surface)' : pageStyle(p.id, dark).bg }}
-                onClick={() => update({ pageColor: p.id })}
-              />
-            ))}
-            <button
-              className={'swatch custom' + (it.pageColor?.startsWith('#') ? ' on' : '')}
-              title={t.customColor}
-              style={it.pageColor?.startsWith('#') ? { background: it.pageColor } : null}
-              onClick={() => customRef.current.click()}
-            >
-              <Pipette size={16} />
-            </button>
-            <input ref={customRef} type="color" hidden value={it.pageColor?.startsWith('#') ? it.pageColor : '#ffe9a8'} onChange={(e) => update({ pageColor: e.target.value })} />
-          </div>
+          <PageSwatches value={it.pageColor} dark={dark} onPick={(pageColor) => update({ pageColor })} />
           <button className="menu-item" style={{ marginTop: 10 }} onClick={() => update({ lines: !it.lines })}>
             <Rows3 size={20} /> <span className="grow">{t.pageLines}</span>
             <span className="chip-btn" style={{ height: 28 }}>{it.lines ? '✓' : '—'}</span>

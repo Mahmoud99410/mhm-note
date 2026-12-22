@@ -1,8 +1,9 @@
+import { useRuled } from './ruled';
 import { useState } from 'react';
 import { Settings, KeyRound, ShieldCheck, Lock, ChevronLeft, Copy, Music, Play, Check, Upload } from 'lucide-react';
 import { useRef } from 'react';
 import { TONES, getTone, applyTone, previewTone } from '../tone';
-import { PAGE_COLORS, FONT_SIZES, pageStyle } from '../constants';
+import { PAGE_COLORS, FONT_SIZES, ruleColor, pageStyle } from '../constants';
 import { isDark } from '../settings';
 import * as Vault from '../vault';
 import { useT, useSettings, setSettings } from '../settings';
@@ -12,7 +13,7 @@ import { BackBtn } from './Folder';
 import { Sheet, PasswordInput, copyText, toast } from './ui';
 import { SyncSection, BiometricRow, BackupSection } from './Cloud';
 
-export const APP_VERSION = '0.9.1';
+export const APP_VERSION = '0.9.2';
 
 function ChangePassword({ onClose }) {
   const t = useT();
@@ -143,11 +144,12 @@ function NoteDefaults() {
   const set = (patch) => setSettings({ noteDefaults: { ...d, ...patch } });
   const dark = isDark(s);
   const ps = pageStyle(d.pageColor || 'default', dark);
+  const ruled = useRuled(d.fontSize || 17, !!d.heavy);
   const [confirmAll, setConfirmAll] = useState(false);
   const applyAll = () => {
     for (const it of Vault.getState().items) {
       if (it.type !== 'note' || it.deletedAt) continue;
-      Vault.saveItem({ ...it, pageColor: d.pageColor || 'default', lines: !!d.lines, fontSize: d.fontSize || 17, heavy: !!d.heavy });
+      Vault.saveItemQuiet({ ...it, pageColor: d.pageColor || 'default', lines: !!d.lines, fontSize: d.fontSize || 17, heavy: !!d.heavy });
     }
     toast(t.done);
   };
@@ -187,8 +189,8 @@ function NoteDefaults() {
             ))}
           </div>
           <div
-            className={'preview-page page' + (d.lines ? ' lines' : '')}
-            style={{ background: ps?.bg || 'var(--surface)', color: ps?.text || 'var(--text)', fontSize: d.fontSize || 17, fontWeight: d.heavy ? 700 : 400 }}
+            className={'preview-page' + (d.lines ? ' lines' : '')}
+            style={{ backgroundColor: ps?.bg || 'var(--surface)', color: ps?.text || 'var(--text)', fontSize: d.fontSize || 17, fontWeight: d.heavy ? 700 : 400, '--line-color': ruleColor(ps, dark), ...ruled }}
           >
             {t.previewText}
           </div>

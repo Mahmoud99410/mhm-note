@@ -58,6 +58,17 @@ const isDarkHex = (h) => {
   return c ? (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 < 0.5 : false;
 };
 
+// ruled-page line colour: a deeper shade of the page's own hue
+export function ruleColor(ps, dark) {
+  if (!ps) return dark ? 'rgba(255,255,255,.17)' : '#b3cfc1';
+  if (ps.darkBg) return 'rgba(255,255,255,.2)';
+  const [r, g, b] = hexToRgb(ps.bg).map((v) => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return `hsl(${Math.round(h * 60)} ${Math.round(Math.min(0.42, s * 0.6) * 100)}% ${Math.round(Math.max(0.1, l - 0.25) * 100)}%)`;
+}
+
 // page background + text colour for a note's page colour (preset id or custom #hex)
 export function pageStyle(pageColor, dark) {
   if (!pageColor || pageColor === 'default') return null;
@@ -120,13 +131,14 @@ export function fmtFull(ts, lang) {
 
 export function sortList(list, by = 'updated') {
   const pin = (a, b) => b.pinned - a.pinned;
+  const edited = (x) => x.editedAt || x.updatedAt;
   const cmp = {
-    updated: (a, b) => b.updatedAt - a.updatedAt,
+    updated: (a, b) => edited(b) - edited(a),
     created: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
     oldest: (a, b) => (a.createdAt || 0) - (b.createdAt || 0),
     name: (a, b) => (a.title || '').localeCompare(b.title || '', 'ar'),
     nameDesc: (a, b) => (b.title || '').localeCompare(a.title || '', 'ar'),
-  }[by] || ((a, b) => b.updatedAt - a.updatedAt);
+  }[by] || ((a, b) => edited(b) - edited(a));
   return [...list].sort((a, b) => pin(a, b) || cmp(a, b));
 }
 

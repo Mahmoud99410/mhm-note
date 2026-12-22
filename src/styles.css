@@ -337,13 +337,15 @@ input, textarea, select { font: inherit; color: inherit; }
 .page {
   flex: 1; overflow-y: auto; background: var(--page, var(--surface)); transition: background 0.2s;
 }
-.page-inner { max-width: 820px; margin: 0 auto; padding: 18px 20px 160px; }
+/* title on top, then one writable sheet that always reaches the bottom of the screen */
+.page { display: flex; flex-direction: column; --gutter: max(20px, calc((100% - 820px) / 2 + 20px)); }
+.page-head { flex-shrink: 0; padding: 14px var(--gutter) 6px; }
+.page-body { flex: 1 0 auto; padding: 4px var(--gutter) 160px; cursor: text; }
 .title-input {
   width: 100%; border: 0; outline: 0; background: transparent; font-size: 24px; font-weight: 700; padding: 6px 0 4px;
   unicode-bidi: plaintext; text-align: start; color: var(--page-text, var(--text));
 }
 .title-input::placeholder, .rte:empty::before { color: var(--muted); opacity: 0.7; }
-.edit-meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; display: flex; gap: 4px 14px; align-items: center; flex-wrap: wrap; }
 .rte {
   outline: 0; min-height: 50vh; font-size: var(--fs, 17px); line-height: 1.8; word-wrap: break-word; overflow-wrap: anywhere;
   color: var(--page-text, var(--text)); caret-color: var(--primary); padding-bottom: 40px;
@@ -353,9 +355,22 @@ input, textarea, select { font: inherit; color: inherit; }
 .rte div, .rte p, .rte li, .rte h1, .rte h2, .rte h3 { unicode-bidi: plaintext; text-align: start; }
 .rte p { margin: 0; }
 .rte ul, .rte ol { padding-inline-start: 26px; margin: 4px 0; }
-.page.lines .rte {
-  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--fs, 17px) * 1.8 - 1px), var(--line-color) calc(var(--fs, 17px) * 1.8 - 1px), var(--line-color) calc(var(--fs, 17px) * 1.8));
-  background-attachment: local; background-position: 0 4px;
+/* ruled paper: rows are --lh tall (see ruled.js) and the writing sits on the rules */
+.page.lines .page-body, .preview-page.lines {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh) - var(--rule)), var(--line-color) calc(var(--lh) - var(--rule)), var(--line-color) var(--lh));
+  line-height: var(--lh);
+}
+.page.lines .page-head { padding-bottom: 10px; border-bottom: calc(var(--rule) * 2) solid var(--line-color); }
+.page.lines .page-body { padding-top: var(--rule-top); margin-top: var(--nudge, 0px); }
+.page.lines .rte { line-height: var(--lh); min-height: calc(var(--lh) * 8); padding-bottom: 0; }
+.page.lines .rte ul, .page.lines .rte ol { margin: 0; }
+.page.lines .rte .todo .box { margin-top: calc((var(--lh) - 20px) / 2); }
+/* words in another size must not push the rows off the rules: big ones take whole extra rows */
+@supports (line-height: round(up, 1em, 1px)) {
+  .page.lines .rte span[style*='font-size'] {
+    --rows: round(up, 1.3em, var(--lh));
+    line-height: min(var(--rows), (var(--rows) - var(--lh)) * 99);
+  }
 }
 .rte .todo { display: flex; align-items: flex-start; gap: 10px; }
 .rte .todo .box {
@@ -552,7 +567,7 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 4px; padding
 .page.heavy .title-input { font-weight: 800; }
 .preview-page { border-radius: 14px; padding: 12px 14px; border: 1px solid var(--border); line-height: 1.8; margin-top: 8px; }
 .preview-page { white-space: pre-line; --fs: 17px; }
-.preview-page.lines { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.8em - 1px), rgba(23,100,70,.32) calc(1.8em - 1px), rgba(23,100,70,.32) 1.8em) !important; background-color: inherit; }
+.preview-page.lines { padding-block: var(--rule-top) 0; min-height: calc(var(--lh) * 3 + 2px); }
 
 /* compact note list: title only */
 .note-row { padding: 10px 12px; gap: 10px; border-radius: 14px; box-shadow: none; }
@@ -634,3 +649,10 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 4px; padding
 .titem.is-note.v-grid { min-height: 86px; }
 .titem.is-note.v-grid-s { min-height: 64px; }
 .titem.is-note.v-grid-l { min-height: 80px; justify-content: center; }
+
+/* touch-and-hold sheet for an item in a list */
+.titem { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.sheet-item { border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; font-size: 17px; font-weight: 700; transition: background .2s, color .2s; overflow-wrap: anywhere; }
+.sheet-colors h4 { margin: 16px 2px 10px; font-size: 13px; color: var(--muted); }
+.sheet-colors .swatches { padding: 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); justify-items: center; gap: 12px 8px; }
+.sheet-colors + .menu-list { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--border); }
