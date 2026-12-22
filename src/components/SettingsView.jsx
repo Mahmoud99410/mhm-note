@@ -12,7 +12,7 @@ import { BackBtn } from './Folder';
 import { Sheet, PasswordInput, copyText, toast } from './ui';
 import { SyncSection, BiometricRow, BackupSection } from './Cloud';
 
-export const APP_VERSION = '0.9.0';
+export const APP_VERSION = '0.9.1';
 
 function ChangePassword({ onClose }) {
   const t = useT();
@@ -155,13 +155,6 @@ function NoteDefaults() {
     <>
       <div className="side-label" style={{ paddingInline: 4 }}>{t.noteDefaults}</div>
       <div className="settings-group">
-        <div className="setting" style={{ flexWrap: 'wrap' }}>
-          <span className="lbl">{t.noteListStyle}</span>
-          <div className="seg" style={{ width: 240 }}>
-            <button className={(s.noteList || 'compact') === 'compact' ? 'on' : ''} onClick={() => setSettings({ noteList: 'compact' })}>{t.listTitles}</button>
-            <button className={s.noteList === 'detailed' ? 'on' : ''} onClick={() => setSettings({ noteList: 'detailed' })}>{t.listDetails}</button>
-          </div>
-        </div>
         <div className="setting">
           <span className="lbl">{t.pageLines}</span>
           <button className={'switch' + (d.lines ? ' on' : '')} onClick={() => set({ lines: !d.lines })} />

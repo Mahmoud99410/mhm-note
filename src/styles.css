@@ -584,3 +584,53 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 4px; padding
 .note-tile .tile-foot { margin-top: auto; display: flex; gap: 6px; font-size: 11px; color: var(--muted); }
 .note-tile .thumbs img { width: 40px; height: 40px; }
 .note-tile .meta { gap: 2px; }
+
+/* ---------- title-only items, 5 sizes ---------- */
+.tlist { display: flex; flex-direction: column; gap: 8px; }
+.tlist.tl-xs { gap: 4px; }
+.tlist.tl-grid-s, .tlist.tl-grid, .tlist.tl-grid-l { display: grid; gap: 10px; }
+.tlist.tl-grid-s { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tlist.tl-grid { grid-template-columns: repeat(2, 1fr); }
+.tlist.tl-grid-l { grid-template-columns: 1fr; }
+@media (min-width: 700px) { .tlist.tl-grid-s { grid-template-columns: repeat(5, 1fr); } .tlist.tl-grid { grid-template-columns: repeat(3, 1fr); } .tlist.tl-grid-l { grid-template-columns: repeat(2, 1fr); } }
+.titem { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; cursor: pointer; min-width: 0; transition: transform .1s; }
+.titem:active { transform: scale(.98); }
+.titem .ttl { flex: 1; min-width: 0; font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titem .marks { display: inline-flex; gap: 3px; color: var(--muted); flex-shrink: 0; }
+.titem.tinted .marks { color: inherit; opacity: .7; }
+.titem .lead.badge { width: 32px; height: 32px; border-radius: 10px; font-size: 14px; }
+.titem .lead.note-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); opacity: .6; flex-shrink: 0; }
+.titem.tinted .lead.note-dot { background: currentColor; opacity: .5; }
+.titem .lead.date-badge { width: 40px; height: 42px; border-radius: 11px; }
+.titem .lead.date-badge b { font-size: 16px; }
+.titem .lead.date-badge span { font-size: 10px; }
+.titem .quick-copy .qc { height: 30px; padding: 0 8px; }
+/* tiny */
+.titem.v-xs { padding: 6px 10px; border-radius: 10px; gap: 8px; }
+.titem.v-xs .ttl { font-size: 13px; font-weight: 500; }
+.titem.v-xs .lead.badge { width: 22px; height: 22px; border-radius: 7px; font-size: 11px; }
+.titem.v-xs .lead.date-badge { width: 30px; height: 30px; }
+.titem.v-xs .lead.date-badge b { font-size: 12px; }
+.titem.v-xs .lead.date-badge span { display: none; }
+.titem.v-xs .quick-copy .qc { height: 26px; padding: 0 6px; }
+/* tiles */
+.titem.v-grid-s, .titem.v-grid, .titem.v-grid-l { flex-direction: column; align-items: flex-start; justify-content: space-between; position: relative; box-shadow: var(--shadow); }
+.titem.v-grid-s .ttl, .titem.v-grid .ttl, .titem.v-grid-l .ttl { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; width: 100%; }
+.titem.v-grid-s .marks, .titem.v-grid .marks, .titem.v-grid-l .marks { position: absolute; top: 8px; inset-inline-end: 8px; }
+.titem.v-grid-s { min-height: 78px; padding: 9px; border-radius: 12px; gap: 6px; }
+.titem.v-grid-s .ttl { font-size: 12.5px; -webkit-line-clamp: 3; line-height: 1.35; }
+.titem.v-grid-s .lead.badge { width: 26px; height: 26px; border-radius: 8px; font-size: 12px; }
+.titem.v-grid-s .lead.date-badge { width: 34px; height: 36px; }
+.titem.v-grid { min-height: 110px; padding: 12px; border-radius: 16px; }
+.titem.v-grid .ttl { font-size: 15px; font-weight: 700; -webkit-line-clamp: 3; line-height: 1.4; }
+.titem.v-grid .lead.badge { width: 36px; height: 36px; }
+.titem.v-grid-l { min-height: 120px; padding: 16px 18px; border-radius: 18px; justify-content: center; }
+.titem.v-grid-l .ttl { font-size: 20px; font-weight: 800; -webkit-line-clamp: 2; line-height: 1.4; }
+.titem.v-grid-l .lead.badge { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
+.titem.is-note.v-grid-s .lead, .titem.is-note.v-grid .lead, .titem.is-note.v-grid-l .lead { display: none; }
+.view-seg button { width: 34px; height: 32px; }
+.sort-chip { white-space: nowrap; flex-shrink: 0; }
+.titem .ttl bdi { overflow-wrap: anywhere; }
+.titem.is-note.v-grid { min-height: 86px; }
+.titem.is-note.v-grid-s { min-height: 64px; }
+.titem.is-note.v-grid-l { min-height: 80px; justify-content: center; }

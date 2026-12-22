@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRef } from 'react';
-import { ArrowRight, Plus, Lock, Pin, Star, MoreVertical, Mail, KeyRound, Phone, Copy, Search, X, ArrowUpDown, Check, Bell, FileText, FolderPlus, Move, StickyNote, List as ListIco, LayoutGrid, StretchHorizontal, ChevronDown, Folder as FolderIco } from 'lucide-react';
+import { ArrowRight, Plus, Lock, Pin, Star, MoreVertical, Mail, KeyRound, Phone, Copy, Search, X, ArrowUpDown, Check, Bell, FileText, FolderPlus, Move, StickyNote, List as ListIco, LayoutGrid, StretchHorizontal, ChevronDown, Folder as FolderIco, AlignJustify, Grid3x3, Square } from 'lucide-react';
 import { fmtSize } from './Actions';
 import { KindIcon, kindColor } from './FileViewer';
 import { countdown, addFiles } from './Editors';
@@ -47,6 +47,74 @@ function Thumb({ id }) {
     return () => (live = false);
   }, [id]);
   return url ? <img src={url} alt="" /> : <span style={{ width: 46, height: 46, borderRadius: 10, background: 'var(--surface-2)' }} />;
+}
+
+// Title-only item used inside folders, in 5 sizes:
+// 'xs' tiny rows, 'list' rows, 'grid-s' 3 small tiles, 'grid' 2 tiles, 'grid-l' 1 big tile
+export const VIEWS = ['xs', 'list', 'grid-s', 'grid', 'grid-l'];
+export const isGridView = (v) => v === 'grid-s' || v === 'grid' || v === 'grid-l';
+export function normView(v) {
+  if (v === 'cards') return 'list';
+  return VIEWS.includes(v) ? v : 'list';
+}
+export function TitleItem({ it, view }) {
+  const t = useT();
+  const s = useSettings();
+  const nav = useNav();
+  const locked = !!it.lock && !V.isOpened(it.id);
+  const open = () => nav.go({ name: 'item', id: it.id });
+  const grid = isGridView(view);
+  const ps = it.type === 'note' ? pageStyle(it.pageColor, isDark(s)) : null;
+  const title = it.title || (it.type === 'file' ? it.attachments?.[0]?.name : '') || t.untitled;
+  let lead;
+  if (it.type === 'account') {
+    const c = it.color || platformColor(it.title);
+    lead = <span className="lead badge" style={{ '--bc': c }}>{(it.title || '?').trim().charAt(0).toUpperCase()}</span>;
+  } else if (it.type === 'contact') {
+    lead = <span className="lead badge" style={{ '--bc': it.color || '#17845a' }}>{(it.title || '#').trim().charAt(0).toUpperCase()}</span>;
+  } else if (it.type === 'file') {
+    const a = it.attachments?.[0];
+    lead = <span className="lead badge" style={{ '--bc': a ? kindColor(a.name, a.type) : '#e0473e' }}>{a ? <KindIcon name={a.name} type={a.type} size={grid ? 22 : 16} /> : <FileText size={16} />}</span>;
+  } else if (it.type === 'event') {
+    const d = new Date(it.at);
+    lead = <span className="lead date-badge"><b>{d.getDate()}</b><span>{d.toLocaleDateString(s.lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { month: 'short' })}</span></span>;
+  } else {
+    lead = <span className="lead note-dot" />;
+  }
+  const marks = (
+    <span className="marks">
+      {it.pinned && <Pin size={12} />}
+      {it.favorite && <Star size={12} fill="currentColor" style={{ color: 'var(--gold)' }} />}
+      {it.lock && <Lock size={12} />}
+      {it.reminder?.at && <Bell size={12} />}
+    </span>
+  );
+  const actions =
+    !grid && !locked && it.type === 'account' ? (
+      <span className="quick-copy" onClick={(e) => e.stopPropagation()}>
+        {(it.email || it.username) && <button className="qc" title={t.email} onClick={() => copyText(it.email || it.username, t)}><Mail size={14} /></button>}
+        {it.password && <button className="qc" title={t.password} onClick={() => copyText(it.password, t)}><KeyRound size={14} /></button>}
+      </span>
+    ) : !grid && !locked && it.type === 'contact' && it.phones?.[0]?.number ? (
+      <span className="quick-copy" onClick={(e) => e.stopPropagation()}>
+        <a className="qc" href={'tel:' + it.phones[0].number.replace(/[^\d+]/g, '')}><Phone size={14} /></a>
+        <button className="qc" onClick={() => copyText(it.phones[0].number, t)}><Copy size={14} /></button>
+      </span>
+    ) : null;
+  return (
+    <div
+      className={'titem v-' + view + (ps ? ' tinted' : '') + (it.type === 'note' ? ' is-note' : '')}
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      style={ps ? { background: ps.bg, color: ps.text || undefined, borderColor: 'transparent' } : null}
+    >
+      {lead}
+      <span className="ttl"><bdi>{title}</bdi></span>
+      {marks}
+      {actions}
+    </div>
+  );
 }
 
 export function ItemRow({ it, showFolder, view }) {
@@ -258,7 +326,7 @@ export default function FolderView({ id }) {
     list = list.filter((i) => [i.title, i.email, i.username, htmlToText(i.html), i.notes, ...(i.phones || []).map((p) => p.number)].join(' ').toLowerCase().includes(n));
   }
   const sortKey = f.sort || (f.kind === 'events' ? 'date' : st.sortBy || 'updated');
-  const viewKey = f.view || (st.noteList === 'detailed' ? 'cards' : 'list');
+  const viewKey = normView(f.view || 'list');
   list = sortKey === 'date' ? [...list].sort((a, b) => (a.at || 0) - (b.at || 0)) : sortList(list, sortKey);
   const notesList = list.filter((i) => i.type === 'note');
   const otherList = list.filter((i) => i.type !== 'note');
@@ -308,13 +376,11 @@ export default function FolderView({ id }) {
                 <ArrowUpDown size={15} />{t['sort_' + sortKey]}<ChevronDown size={14} />
               </button>
               <span className="grow" />
-              {(notesList.length > 0 || f.kind === 'notes' || f.kind === 'files') && (
-                <div className="seg view-seg">
-                  {[['list', ListIco, t.view_list], ['cards', StretchHorizontal, t.view_cards], ['grid', LayoutGrid, t.view_grid]].map(([k, Ico, label]) => (
-                    <button key={k} className={viewKey === k ? 'on' : ''} title={label} onClick={() => V.saveFolder({ ...f, view: k })}><Ico size={17} /></button>
-                  ))}
-                </div>
-              )}
+              <div className="seg view-seg">
+                {[['xs', AlignJustify, t.view_xs], ['list', ListIco, t.view_list], ['grid-s', Grid3x3, t.view_grid_s], ['grid', LayoutGrid, t.view_grid], ['grid-l', Square, t.view_grid_l]].map(([k, Ico, label]) => (
+                  <button key={k} className={viewKey === k ? 'on' : ''} title={label} onClick={() => V.saveFolder({ ...f, view: k })}><Ico size={16} /></button>
+                ))}
+              </div>
             </div>
 
             {!q && (
@@ -351,14 +417,9 @@ export default function FolderView({ id }) {
                 </div>
               ) : (
                 <>
-                  {notesList.length > 0 && (
-                    <div className={viewKey === 'grid' ? 'note-grid' : 'list'}>
-                      {notesList.map((it) => <ItemRow key={it.id} it={it} view={viewKey} />)}
-                    </div>
-                  )}
-                  {otherList.length > 0 && (
-                    <div className="list" style={notesList.length ? { marginTop: 10 } : null}>{otherList.map((it) => <ItemRow key={it.id} it={it} />)}</div>
-                  )}
+                  <div className={'tlist tl-' + viewKey}>
+                    {list.map((it) => <TitleItem key={it.id} it={it} view={viewKey} />)}
+                  </div>
                 </>
               )}
             </section>
